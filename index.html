@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zubi Code Translator</title>
+    <!-- Use the Inter font from Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #111827; /* Dark blue-gray fallback color */
+        }
+        .container {
+            max-width: 800px;
+        }
+        .card {
+            background-color: #1f2937; /* Slightly lighter dark gray for the card */
+            border-radius: 1.5rem; /* More rounded corners */
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); /* Deeper shadow */
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .btn {
+            transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out, background-color 0.2s ease-in-out;
+        }
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2), 0 4px 6px -2px rgba(0, 0, 0, 0.1);
+        }
+        .btn:active {
+            transform: translateY(0);
+        }
+        .input-glow:focus {
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.3), 0 0 0 6px rgba(129, 140, 248, 0.15);
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100 flex items-center justify-center min-h-screen p-4 sm:p-6">
+
+    <div class="container mx-auto card p-6 sm:p-8">
+        <h1 class="text-3xl sm:text-4xl font-extrabold text-center text-gray-100 mb-6">Zubi Code Translator</h1>
+        
+        <!-- Toggle button to switch modes -->
+        <div class="flex justify-center mb-6">
+            <button id="switchModeBtn" class="btn w-full sm:w-auto bg-gray-600 text-white font-bold py-2 px-4 rounded-full text-sm hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-600">
+                Switch to Code → Text
+            </button>
+        </div>
+
+        <!-- Input and Output sections -->
+        <div class="mb-6">
+            <label id="inputLabel" for="codeInput" class="block text-sm font-medium text-gray-300 mb-2">Enter Text:</label>
+            <textarea id="codeInput" rows="6" class="w-full p-4 border-2 border-gray-700 rounded-lg bg-gray-800 text-gray-200 focus:outline-none focus:ring-2 focus:ring-indigo-400 resize-none input-glow" placeholder="e.g., hello how are you"></textarea>
+        </div>
+        
+        <!-- Action buttons -->
+        <div class="flex flex-col sm:flex-row space-y-4 sm:space-y-0 sm:space-x-4 mb-6">
+            <button id="translateBtn" class="btn w-full sm:w-1/2 bg-indigo-600 text-white font-bold py-3 px-6 rounded-xl hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+                Translate
+            </button>
+            <button id="clearBtn" class="btn w-full sm:w-1/2 bg-gray-700 text-gray-200 font-bold py-3 px-6 rounded-xl hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-gray-500">
+                Clear
+            </button>
+        </div>
+        
+        <div>
+            <label id="outputLabel" for="outputArea" class="block text-sm font-medium text-gray-300 mb-2">Translated Zubi Code:</label>
+            <textarea id="outputArea" rows="6" class="w-full p-4 border-2 border-gray-700 rounded-lg bg-gray-800 text-gray-200 focus:outline-none resize-none" readonly placeholder="Translated Zubi code will appear here."></textarea>
+        </div>
+    </div>
+
+    <script>
+        // Use an object to store the Zubi language key-value pairs.
+        const zubiLanguage = {
+            '0': 'Happening', '1': 'How', '2': 'Zubi', '3': 'Baby', '4': 'Whatley',
+            '5': 'Are', '6': 'You', '7': 'Hello', '8': 'What', '9': 'Is',
+            '10': 'Goodbye', '20': 'Daylist', '25': 'Sorry', '30': 'Maths',
+            '40': 'Stop', '43': 'Wow', '44': 'With', '45': 'Counting', '46': 'By',
+            '47': 'Playtime', '48': 'Number', '49': 'Bed', '50': 'Go', '51': 'Dont',
+            '59': 'Cuddles', '71': 'Or', '72': 'Yes', '73': 'No', '74': 'Why',
+            '75': 'Please', '76': 'Calculator', '77': 'Countdown', '78': 'Count',
+            '79': 'Down', '80': 'Up', '81': 'Can', '82': 'We', '83': 'Do', '84': 'That',
+            '85': 'It\'s', '86': 'To', '87': 'Some', '88': 'Now', '89': 'My',
+            '90': 'School', '91': 'Not', '92': 'Finished', '93': 'Code', '94': 'Talking',
+            '95': 'In', '96': 'Circles', '97': 'Know', '98': 'Triangles', '99': 'Timer',
+            '100': 'Love', '189': 'Mummy'
+        };
+
+        // Create a reverse mapping for word-to-code translation.
+        const zubiLanguageReverse = {};
+        for (const code in zubiLanguage) {
+            // Convert the word to lowercase for case-insensitive lookup.
+            zubiLanguageReverse[zubiLanguage[code].toLowerCase()] = code;
+        }
+
+        // Get elements from the DOM
+        const codeInput = document.getElementById('codeInput');
+        const outputArea = document.getElementById('outputArea');
+        const translateBtn = document.getElementById('translateBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const switchModeBtn = document.getElementById('switchModeBtn');
+        const inputLabel = document.getElementById('inputLabel');
+        const outputLabel = document.getElementById('outputLabel');
+
+        // State variable to track the current mode (true for code-to-text, false for text-to-code)
+        // Initializing as false to default to Text -> Code mode
+        let isCodeToTextMode = false;
+
+        // Set initial UI state
+        // This is necessary because isCodeToTextMode is now false by default
+        inputLabel.textContent = 'Enter Text:';
+        outputLabel.textContent = 'Translated Zubi Code:';
+        codeInput.placeholder = 'e.g., hello how are you';
+        outputArea.placeholder = 'Translated Zubi code will appear here.';
+        switchModeBtn.textContent = 'Switch to Code → Text';
+
+
+        /**
+         * Translates the input based on the current mode.
+         */
+        function translate() {
+            if (isCodeToTextMode) {
+                // Code to Text Translation
+                // Get the value from the code input area, trim whitespace, and split by spaces.
+                const codes = codeInput.value.trim().split(/\s+/);
+                
+                // Map each code to its corresponding word from the zubiLanguage object.
+                // If a code is not found, it is replaced with a question mark.
+                const translatedWords = codes.map(code => {
+                    return zubiLanguage[code] || '?';
+                });
+                
+                // Join the translated words with spaces to form a sentence.
+                const translatedText = translatedWords.join(' ');
+                
+                // Set the value of the output area to the translated text.
+                outputArea.value = translatedText;
+            } else {
+                // Text to Code Translation
+                // Replace punctuation with a space + the punctuation mark, then split by whitespace
+                const textWithPunctuationSpaced = codeInput.value.replace(/([,.?!;:'"])/g, ' $1 ').toLowerCase();
+                const words = textWithPunctuationSpaced.trim().split(/\s+/);
+
+                // Map each word to its corresponding code from the reverse mapping.
+                // If a word is not found, the original word is returned.
+                const translatedCodes = words.map(word => {
+                    return zubiLanguageReverse[word] || word;
+                });
+                
+                // Join the translated codes with spaces.
+                const translatedText = translatedCodes.join(' ');
+
+                // Set the value of the output area to the translated codes.
+                outputArea.value = translatedText;
+            }
+        }
+
+        /**
+         * Toggles the translation mode and updates the UI.
+         */
+        function switchMode() {
+            isCodeToTextMode = !isCodeToTextMode; // Flip the boolean value
+
+            if (isCodeToTextMode) {
+                // Set UI for Code -> Text mode
+                inputLabel.textContent = 'Enter Zubi Code:';
+                outputLabel.textContent = 'Translated Text:';
+                codeInput.placeholder = 'e.g., 7 1 6 86 2';
+                outputArea.placeholder = 'Translated text will appear here.';
+                switchModeBtn.textContent = 'Switch to Text → Code';
+            } else {
+                // Set UI for Text -> Code mode
+                inputLabel.textContent = 'Enter Text:';
+                outputLabel.textContent = 'Translated Zubi Code:';
+                codeInput.placeholder = 'e.g., hello how are you';
+                outputArea.placeholder = 'Translated Zubi code will appear here.';
+                switchModeBtn.textContent = 'Switch to Code → Text';
+            }
+            // Clear the text fields when switching modes for a clean slate.
+            clearText();
+        }
+
+        /**
+         * Clears both the input and output areas.
+         */
+        function clearText() {
+            codeInput.value = '';
+            outputArea.value = '';
+        }
+
+        // Add event listeners to the buttons
+        translateBtn.addEventListener('click', translate);
+        clearBtn.addEventListener('click', clearText);
+        switchModeBtn.addEventListener('click', switchMode);
+
+        // Optional: Add a keyup listener to automatically translate as the user types
+        // codeInput.addEventListener('keyup', translate);
+    </script>
+</body>
+</html>
